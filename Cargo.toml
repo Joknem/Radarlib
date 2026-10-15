@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/radarforge-core"]
+resolver = "2"

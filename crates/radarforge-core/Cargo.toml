@@ -1,0 +1,10 @@
+[package]
+name = "radarforge-core"
+version = "0.1.0"
+edition = "2021"
+description = "RadarForge 的纯 Rust 数值核心"
+license = "MIT"
+
+[lib]
+name = "radarforge_core"
+path = "src/lib.rs"
