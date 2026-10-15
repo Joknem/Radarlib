@@ -103,3 +103,63 @@ class LFMWaveform:
         sample_count = int(np.ceil(self.config.duration_s * self.config.fs_hz))
         times = np.arange(sample_count, dtype=np.float64) / self.config.fs_hz
         return times, self.evaluate(times)
+
+
+@dataclass(frozen=True, slots=True)
+class LFMPulseTrainConfig:
+    """理想 LFM 脉冲串的时序参数。
+
+    每个脉冲都使用同一个 `LFMConfig`，相位默认在脉冲开始时受控复位。
+    这种约定先服务于 PD 接收链的时序验证；连续相位发射将在后续单独加入。
+    """
+
+    pulse: LFMConfig
+    pri_s: float
+    n_pulses: int
+
+    def __post_init__(self) -> None:
+        """验证脉冲宽度不能超过 PRI，避免脉冲在时间上重叠。"""
+        if self.pri_s < self.pulse.duration_s:
+            raise ValueError("pri_s 不能小于脉冲持续时间")
+        if self.n_pulses <= 0:
+            raise ValueError("n_pulses 必须大于 0")
+
+
+class LFMPulseTrain:
+    """按固定 PRI 重复发送 LFM 脉冲的连续时间评价器。"""
+
+    def __init__(self, config: LFMPulseTrainConfig) -> None:
+        self.config = config
+        self.pulse = LFMWaveform(config.pulse)
+
+    def evaluate(self, t_seconds: float | np.ndarray) -> complex | np.ndarray:
+        """计算脉冲串在绝对时间轴上的复包络值。
+
+        时间轴从第一个脉冲的发射时刻开始。第 `k` 个脉冲的有效区间是
+        `[k * PRI, k * PRI + duration)`，每个脉冲的 LFM 相位从同一个
+        `phase_rad` 开始。
+        """
+        times = np.asarray(t_seconds, dtype=np.float64)
+        total_duration = self.config.n_pulses * self.config.pri_s
+        active_train = (times >= 0.0) & (times < total_duration)
+        pulse_index = np.floor(np.maximum(times, 0.0) / self.config.pri_s)
+        local_time = times - pulse_index * self.config.pri_s
+        # 浮点数可能把理论上的边界 110 μs 算成 109.999999999 μs；
+        # 用极小容差把它仍然视为关断边界，避免产生“多一个采样点”的假脉冲。
+        at_end_boundary = np.isclose(
+            local_time,
+            self.config.pulse.duration_s,
+            rtol=0.0,
+            atol=1e-15,
+        )
+        active_pulse = active_train & (local_time < self.config.pulse.duration_s) & ~at_end_boundary
+        values = np.where(active_pulse, self.pulse.evaluate(local_time), 0.0j)
+        if times.ndim == 0:
+            return complex(values.item())
+        return values
+
+    def sample(self) -> tuple[np.ndarray, np.ndarray]:
+        """按单脉冲配置的采样率采样整个脉冲串。"""
+        count = int(np.ceil(self.config.n_pulses * self.config.pri_s * self.config.pulse.fs_hz))
+        times = np.arange(count, dtype=np.float64) / self.config.pulse.fs_hz
+        return times, self.evaluate(times)

@@ -2,7 +2,7 @@
 
 RadarForge 是一个以教学和科研验证为目标的 Python + Rust 雷达信号级仿真库。项目先建立可独立推导的 Python 数值参考，再逐步加入 Rust CPU、PyO3 和 wgpu 后端。
 
-当前第一阶段只实现理想 LFM 复基带波形，重点是让波形定义、单位、采样边界和测试结果可解释。
+当前阶段已经实现理想 LFM 复基带波形、LFM 脉冲串、径向匀速点目标、双程时延、载频传播相位、多目标相干叠加，以及 PD 匹配滤波前的原始复基带接收窗口。脉冲压缩和 Doppler FFT 将在下一阶段加入。
 
 ## 环境
 
@@ -32,6 +32,14 @@ uv run --extra viz python examples/plot_lfm.py
 ```
 
 图像会写入 `artifacts/lfm_waveform.png`，不会进入 Git 提交。
+
+传播和多目标相干叠加图：
+
+```bash
+uv run --extra viz python examples/plot_precompression.py
+```
+
+输出为 `artifacts/precompression_propagation.png`。
 
 ## 架构
 

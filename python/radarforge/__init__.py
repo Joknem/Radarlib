@@ -1,9 +1,29 @@
 """RadarForge 公共 Python 接口。
 
-当前版本先提供高精度的 LFM 参考波形。后续阶段将在此处逐步加入场景、
-PD/FMCW 接收链以及 Rust 计算后端。
+当前版本提供 LFM 参考波形、点目标场景、双程时延、传播相位和
+PD 匹配滤波前的原始复基带接收窗口。
 """
 
-from .reference import LFMConfig, LFMWaveform
+from .models import PointTarget, Scene
+from .propagation import (
+    PDReceiveWindow,
+    simulate_pd_receive,
+    simulate_point_target_echo,
+    simulate_scene_echo,
+    two_way_delay_seconds,
+)
+from .reference import LFMConfig, LFMPulseTrain, LFMPulseTrainConfig, LFMWaveform
 
-__all__ = ["LFMConfig", "LFMWaveform"]
+__all__ = [
+    "LFMConfig",
+    "LFMPulseTrain",
+    "LFMPulseTrainConfig",
+    "LFMWaveform",
+    "PDReceiveWindow",
+    "PointTarget",
+    "Scene",
+    "simulate_pd_receive",
+    "simulate_point_target_echo",
+    "simulate_scene_echo",
+    "two_way_delay_seconds",
+]
