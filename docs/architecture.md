@@ -20,7 +20,9 @@ radarlib/
 │   ├── propagation.py             # 时延、传播相位、场景回波和接收窗口
 │   ├── results.py                 # 输出数据结构和时间元数据协议
 │   ├── reference.py               # 旧导入路径兼容层
-│   ├── processing.py              # 下一阶段加入匹配滤波、FFT、CFAR
+│   ├── processing.py              # 匹配滤波、Range/Doppler FFT、基础 CFAR
+│   ├── radar.py                   # 统一 Radar.pulsed_lfm/fmcw 入口
+│   ├── plotting.py                # 可选 Matplotlib 科学绘图
 │   └── backends/                  # Rust/GPU 后端稳定后再创建具体实现
 ├── crates/
 │   ├── radarforge-core/           # 与 Python 无关的纯 Rust 数值核心
@@ -69,7 +71,7 @@ radarlib/
 
 - `crates/radarforge-py/`：PyO3 薄绑定，只做 Rust/Python 数据转换。
 - `crates/radarforge-gpu/`：wgpu/WGSL 设备、缓冲区和 GPU kernel。
-- `python/radarforge/processing.py`：匹配滤波、FFT、CFAR 等信号处理。
+- `python/radarforge/backends/`：Python 侧后端选择和 CPU/GPU 调度。
 - `python/radarforge/backends/`：Python 侧后端选择和 CPU/GPU 调度。
 - `tests/integration/`：跨模块公共 API 测试。
 - `tests/regression/`：发布后必须保持的黄金数据回归测试。
@@ -114,13 +116,13 @@ flowchart TD
 
 ## 阶段边界
 
-### 当前已完成：脉冲压缩前
+### 当前已完成：Python MVP
 
-包括 LFM、LFM 脉冲串、点目标、匀速运动、双程时延、载频传播相位、复数相干叠加和 PD 原始接收窗口。
+包括 LFM、LFM 脉冲串、点目标、匀速运动、双程时延、载频传播相位、复数相干叠加、PD 原始接收窗口、匹配滤波、距离-多普勒图、FMCW Dechirp、FMCW 二维 FFT 和基础二维 CA-CFAR。
 
-### 下一阶段：脉冲压缩与 Doppler
+### 下一阶段：工程真实性与后端
 
-将在 `processing.py` 中加入匹配滤波、距离轴、慢时间 FFT 和 RDM。它们读取 `PDReceiveWindow`，不修改传播模型。
+下一阶段加入 RCS、雷达方程、噪声、加速度、Rust CPU 对照和 PyO3。它们读取现有结果协议，不修改已经验证的数学约定；`radar.py` 负责把配置、传播和处理组合成统一 MVP 入口。
 
 ### 再后续：后端替换
 

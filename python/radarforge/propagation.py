@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 
 from .models import PointTarget, Scene
-from .results import PDReceiveWindow
-from .waveforms import LFMPulseTrain, LFMWaveform
+from .results import FMCWReceiveWindow, PDReceiveWindow
+from .waveforms import FMCWConfig, FMCWWaveform, LFMPulseTrain, LFMWaveform
 
 SPEED_OF_LIGHT_MPS = 299_792_458.0
 
@@ -86,3 +86,20 @@ def simulate_pd_receive(
     absolute_times = sweep_starts[:, None] + fast_times[None, :]
     rx_baseband = simulate_scene_echo(waveform, scene, absolute_times, fc_hz)
     return PDReceiveWindow(fast_times, sweep_starts, absolute_times, rx_baseband)
+
+
+def simulate_fmcw_receive(
+    waveform: FMCWWaveform,
+    scene: Scene,
+    fc_hz: float,
+) -> FMCWReceiveWindow:
+    """生成 FMCW 接收复基带和 `tx * conj(rx)` Dechirp IF 数据。"""
+    config: FMCWConfig = waveform.config
+    n_fast = int(np.ceil(config.chirp_duration_s * config.fs_hz))
+    fast_times = np.arange(n_fast, dtype=np.float64) / config.fs_hz
+    chirp_starts = np.arange(config.n_chirps, dtype=np.float64) * config.chirp_period_s
+    absolute_times = chirp_starts[:, None] + fast_times[None, :]
+    tx = waveform.evaluate(absolute_times)
+    rx = simulate_scene_echo(waveform, scene, absolute_times, fc_hz)
+    dechirped_if = tx * np.conj(rx)
+    return FMCWReceiveWindow(fast_times, chirp_starts, absolute_times, rx, dechirped_if)

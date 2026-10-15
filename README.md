@@ -2,7 +2,7 @@
 
 RadarForge 是一个以教学和科研验证为目标的 Python + Rust 雷达信号级仿真库。项目先建立可独立推导的 Python 数值参考，再逐步加入 Rust CPU、PyO3 和 wgpu 后端。
 
-当前阶段已经实现理想 LFM 复基带波形、LFM 脉冲串、径向匀速点目标、双程时延、载频传播相位、多目标相干叠加，以及 PD 匹配滤波前的原始复基带接收窗口。脉冲压缩和 Doppler FFT 将在下一阶段加入。
+当前 MVP 已实现理想 LFM 复基带波形、PD 匹配滤波与距离-多普勒处理、上扫 FMCW Dechirp 与二维 FFT、统一 `Scene`/`SimulationResult`、物理距离/速度坐标和基础二维 CA-CFAR。Rust/PyO3/wgpu 位于后续后端阶段。
 
 ## 环境
 
@@ -40,6 +40,35 @@ uv run --extra viz python examples/plot_precompression.py
 ```
 
 输出为 `artifacts/precompression_propagation.png`。
+
+MVP 双目标示例：
+
+```bash
+uv run --extra viz python examples/01_pd_two_targets.py
+uv run --extra viz python examples/02_fmcw_two_targets.py
+```
+
+最小公共 API：
+
+```python
+from radarforge import PointTarget, Radar, Scene
+
+scene = Scene(
+    [
+        PointTarget(300.0, radial_velocity_mps=3.0),
+        PointTarget(600.0, radial_velocity_mps=-2.0),
+    ]
+)
+pd_result = Radar.pulsed_lfm(
+    fc_hz=10e9,
+    bandwidth_hz=20e6,
+    pulse_width_s=10e-6,
+    pri_s=100e-6,
+    n_pulses=128,
+    fs_adc_hz=50e6,
+    n_fast_samples=1024,
+).simulate(scene)
+```
 
 项目结构和依赖边界见 [`docs/architecture.md`](docs/architecture.md)，日常开发命令和协作规则见 [`docs/development.md`](docs/development.md)。
 
