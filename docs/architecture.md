@@ -42,6 +42,39 @@ radarlib/
 
 目录中的未来模块只在第一次有真实实现时创建，避免产生大量没有职责的空文件夹。
 
+## 当前实际存在的每个目录
+
+下面按当前工作区实际目录逐一说明。带有“本地生成”标记的目录不属于源码交付物，不应提交到 Git。
+
+| 目录 | 类型 | 职责 | 应否提交 |
+|---|---|---|---|
+| `.git/` | Git 本地元数据 | 保存提交、分支、索引和对象数据库 | 不直接提交，Git 自动维护 |
+| `.github/workflows/` | CI 配置 | 定义 Python 3.11～3.13 和 Rust 的自动检查 | 应提交 |
+| `.venv/` | 本地生成 | `uv sync` 创建的 Python 虚拟环境和已安装库 | 不提交 |
+| `artifacts/` | 实验输出 | 教学图、性能报告和本地生成结果；只保留 `.gitkeep` 作为目录占位 | 目录可提交，输出文件不提交 |
+| `crates/` | Rust 源码集合 | 放置所有 Rust crate，按核心、Python 绑定、GPU 后端拆分 | 应提交 |
+| `crates/radarforge-core/` | Rust 核心 crate | 与 Python 无关、可独立测试的数值和物理计算 | 应提交 |
+| `crates/radarforge-core/src/` | Rust 源码 | `radarforge-core` 的实现和单元测试 | 应提交 |
+| `docs/` | 项目文档 | 数学约定、架构、开发规则、ADR 和学习材料 | 应提交 |
+| `docs/adr/` | 架构决策 | 记录公共 API、数据布局和后端选择等长期决策 | 应提交 |
+| `docs/learning/` | 学习记录 | 每个阶段的中文原理、观察结果、自测题和复盘 | 应提交 |
+| `examples/` | 教学示例 | 可以直接用 `uv run` 执行的仿真和可视化脚本 | 应提交 |
+| `python/` | Python 包源码根目录 | 采用 `src` 之外的显式包根，供 setuptools 找到 `radarforge` | 应提交 |
+| `python/radarforge/` | Python 公共库 | Python API、模型、波形、传播和结果协议 | 应提交 |
+| `tests/` | 自动化测试集合 | 按理论、集成和回归性质组织测试 | 应提交 |
+| `tests/theory/` | 理论测试 | 验证公式、单位、符号、边界和解析结果 | 应提交 |
+| `target/` | 本地生成 | Cargo 编译产物、测试二进制和增量缓存 | 不提交 |
+
+未来真正开始对应工作时，再创建：
+
+- `crates/radarforge-py/`：PyO3 薄绑定，只做 Rust/Python 数据转换。
+- `crates/radarforge-gpu/`：wgpu/WGSL 设备、缓冲区和 GPU kernel。
+- `python/radarforge/processing.py`：匹配滤波、FFT、CFAR 等信号处理。
+- `python/radarforge/backends/`：Python 侧后端选择和 CPU/GPU 调度。
+- `tests/integration/`：跨模块公共 API 测试。
+- `tests/regression/`：发布后必须保持的黄金数据回归测试。
+- `benchmarks/`：固定场景的性能实验和报告脚本。
+
 ## 依赖方向
 
 ```mermaid
