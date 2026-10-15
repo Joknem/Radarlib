@@ -41,6 +41,8 @@ uv run --extra viz python examples/plot_precompression.py
 
 输出为 `artifacts/precompression_propagation.png`。
 
+项目结构和依赖边界见 [`docs/architecture.md`](docs/architecture.md)，日常开发命令和协作规则见 [`docs/development.md`](docs/development.md)。
+
 ## 架构
 
 ```mermaid

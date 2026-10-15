@@ -6,13 +6,13 @@ PD 匹配滤波前的原始复基带接收窗口。
 
 from .models import PointTarget, Scene
 from .propagation import (
-    PDReceiveWindow,
     simulate_pd_receive,
     simulate_point_target_echo,
     simulate_scene_echo,
     two_way_delay_seconds,
 )
-from .reference import LFMConfig, LFMPulseTrain, LFMPulseTrainConfig, LFMWaveform
+from .results import PDReceiveWindow
+from .waveforms import LFMConfig, LFMPulseTrain, LFMPulseTrainConfig, LFMWaveform
 
 __all__ = [
     "LFMConfig",

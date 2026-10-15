@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import numpy as np
 
 from .models import PointTarget, Scene
-from .reference import LFMPulseTrain, LFMWaveform
+from .results import PDReceiveWindow
+from .waveforms import LFMPulseTrain, LFMWaveform
 
 SPEED_OF_LIGHT_MPS = 299_792_458.0
 
@@ -63,20 +62,6 @@ def simulate_scene_echo(
     if times.ndim == 0:
         return complex(total.item())
     return total
-
-
-@dataclass(frozen=True, slots=True)
-class PDReceiveWindow:
-    """PD 原始接收窗口及其时间元数据。
-
-    `rx_baseband` 的 shape 为 `(n_pulses, n_fast_samples)`，此时仍是
-    匹配滤波之前的时域复基带数据。
-    """
-
-    fast_times_s: np.ndarray
-    sweep_start_times_s: np.ndarray
-    absolute_times_s: np.ndarray
-    rx_baseband: np.ndarray
 
 
 def simulate_pd_receive(
