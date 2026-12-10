@@ -1,0 +1,44 @@
+# 代表性配置，不代表尚未取得的真实设备参数。
+# 理想距离分辨能力 c/(2B) ≈ 0.5 m，采样间距 c/(2fs) ≈ 0.25 m。
+[source]
+kind = "simulation"
+block_pulses = 17
+
+[radar]
+mode = "pd"
+fc_hz = 1e10
+bandwidth_hz = 3e8
+pulse_width_s = 0.5e-6
+pri_s = 20e-6
+n_pulses = 64
+fs_adc_hz = 6e8
+n_fast_samples = 4096
+
+[array]
+n_elements = 4
+spacing_m = 0.0149896229
+
+[[targets]]
+range_m = 300.0
+azimuth_deg = -20.0
+
+[[targets]]
+range_m = 301.5
+azimuth_deg = 25.0
+
+[noise]
+model = "snr"
+snr_db = 0.0
+reference = "fixed"
+reference_power = 1.0
+power_unit = "normalized"
+
+[simulation]
+noise_seed = 2026
+retain_components = false
+
+[processor]
+max_detections = 32
+
+[run]
+cpi_pulses = 64

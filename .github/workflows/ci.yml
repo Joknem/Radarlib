@@ -33,3 +33,80 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --workspace
+
+  native-install:
+    name: Native / ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.9"
+          python-version: ${{ matrix.python-version }}
+      - run: uv sync --locked --extra native --extra viz
+      - run: uv run pytest
+      - run: uv build --package radarforge --out-dir artifacts/packages
+      - run: uv build --package radarforge-native --out-dir artifacts/packages
+      - run: uv run examples/12_install_check.py --python ${{ matrix.python-version }}
+
+  minimal-install:
+    name: Core + UI wheel / ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.9"
+          python-version: ${{ matrix.python-version }}
+      - run: uv sync --locked
+      - run: uv build --package radarforge --out-dir artifacts/packages
+      - run: uv run examples/26_minimal_install_check.py --python ${{ matrix.python-version }}
+
+  browser:
+    name: Local UI / browser workflow
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.9"
+          python-version: "3.12"
+      - run: uv sync --locked --extra ui --extra viz --group browser
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run pytest tests/integration/test_cli_web.py tests/integration/test_component_calibration.py tests/browser -q
+        env:
+          RADARFORGE_BROWSER_TEST: "1"
+
+  source-install:
+    name: Source archive / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.9"
+          python-version: "3.11"
+      - run: uv sync --locked --extra native
+      - run: uv build --package radarforge --out-dir artifacts/packages
+      - run: uv build --package radarforge-native --out-dir artifacts/packages
+      - run: uv run examples/32_release_check.py --rebuild-sdists
+      - run: uv run examples/26_minimal_install_check.py --python 3.11 --packages-dir artifacts/packages/rebuilt
+      - run: uv run examples/12_install_check.py --python 3.11 --packages-dir artifacts/packages/rebuilt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-install-${{ matrix.os }}
+          path: artifacts/packages

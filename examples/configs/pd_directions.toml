@@ -1,0 +1,55 @@
+# 4×4 yz 平面阵列；二维角度位于阵列坐标系，+x 半空间为明确先验。
+# 双目标同斜距、不同速度，空间快拍使用同一距离格的 64 个脉冲。
+config_version = 1
+
+[source]
+kind = "simulation"
+streaming = true
+block_pulses = 7
+
+[radar]
+mode = "pd"
+fc_hz = 10000000000.0
+bandwidth_hz = 2000000.0
+pulse_width_s = 8e-06
+pri_s = 0.0001
+n_pulses = 64
+fs_adc_hz = 8000000.0
+n_fast_samples = 160
+
+[[targets]]
+trajectory = {position_m = [658.6171919477056, -293.2352664924768, -206.72801686274937], velocity_mps = [8.781562559302742, -3.909803553233024, -2.7563735581699915]}
+
+[[targets]]
+trajectory = {position_m = [643.8389439744283, 234.33821126807698, 305.05248230685015], velocity_mps = [-12.876778879488565, -4.686764225361539, -6.101049646137003]}
+
+[noise]
+model = "snr"
+snr_db = 20
+reference = "fixed"
+reference_power = 1
+power_unit = "normalized"
+
+[simulation]
+noise_seed = 2026
+retain_components = false
+
+[processor]
+slow_window = "hann"
+max_detections = 2
+group_detections = true
+
+[run]
+cpi_pulses = 64
+
+[geometry]
+model = "wideband"
+rx_positions_m = [[0, 0.0, 0.0], [0, 0.0, 0.0149896229], [0, 0.0, 0.0299792458], [0, 0.0, 0.0449688687], [0, 0.0149896229, 0.0], [0, 0.0149896229, 0.0149896229], [0, 0.0149896229, 0.0299792458], [0, 0.0149896229, 0.0449688687], [0, 0.0299792458, 0.0], [0, 0.0299792458, 0.0149896229], [0, 0.0299792458, 0.0299792458], [0, 0.0299792458, 0.0449688687], [0, 0.0449688687, 0.0], [0, 0.0449688687, 0.0149896229], [0, 0.0449688687, 0.0299792458], [0, 0.0449688687, 0.0449688687]]
+
+[plugins]
+# 相干双源实验可将快拍改为 3×3 平移子阵：
+# snapshots = {kind = "snapshots", mode = "range_pulses", planar_smoothing_shape = [3, 3]}
+snapshots = {kind = "snapshots", mode = "range_pulses"}
+covariance = {kind = "covariance", diagonal_loading = 0.001}
+angle = {kind = "direction_angle", algorithm = "music", n_sources = 2, planar_side = 1, azimuth_scan_deg = [-60, -58, -56, -54, -52, -50, -48, -46, -44, -42, -40, -38, -36, -34, -32, -30, -28, -26, -24, -22, -20, -18, -16, -14, -12, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60], elevation_scan_deg = [-40, -38, -36, -34, -32, -30, -28, -26, -24, -22, -20, -18, -16, -14, -12, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40]}
+association = {kind = "direction_components"}

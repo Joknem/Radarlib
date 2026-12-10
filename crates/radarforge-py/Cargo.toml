@@ -1,0 +1,17 @@
+[package]
+name = "radarforge-py"
+version = "0.2.0-rc.6"
+edition = "2021"
+description = "RadarForge 可选 PyO3 薄绑定"
+license = "MIT"
+
+[lib]
+name = "radarforge_native"
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+radarforge-core = { path = "../radarforge-core", version = "=0.2.0-rc.6" }
+pyo3 = { version = "0.23", features = ["abi3-py311", "extension-module"] }
+numpy = "0.23"

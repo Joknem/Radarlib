@@ -10,3 +10,6 @@ target/
 artifacts/*
 !artifacts/.gitkeep
 .DS_Store
+.env
+.env.*
+!.env.example

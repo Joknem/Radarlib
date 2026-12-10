@@ -1,0 +1,46 @@
+# 单向深水波场，船体运动用示例复位移 RAO（平移 m/m、转动 rad/m）。
+[source]
+kind = "simulation"
+block_pulses = 8
+
+[radar]
+mode = "pd"
+fc_hz = 9.4e9
+bandwidth_hz = 5e6
+pulse_width_s = 4e-6
+pri_s = 1e-3
+n_pulses = 32
+fs_adc_hz = 12e6
+n_fast_samples = 128
+
+[geometry.sea]
+significant_height_m = 2.0
+peak_period_s = 8.0
+propagation_deg = 135.0
+seed = 37
+
+[geometry.wave_bodies.ship]
+initial_position_m = [300.0, 0.0, 0.0]
+heading_deg = 0.0
+
+[geometry.wave_bodies.ship.rao]
+frequency_hz = [0.02, 0.15, 0.60]
+speed_mps = 3.5
+relative_wave_deg = 135.0
+# 每列为实数或 [实部, 虚部]。下表用于说明接口。
+response = [
+    [0.5, 0.3, 1.0, 0.001, 0.001, 0.0002],
+    [0.2, 0.2, [0.68, -0.22], [0.01, -0.03], [0.015, -0.018], 0.005],
+    [0.01, 0.01, 0.04, 0.001, 0.001, 0.0002],
+]
+
+[[targets]]
+wave_body = "ship"
+local_m = [-8.0, 0.0, 2.0]
+
+[[targets]]
+wave_body = "ship"
+local_m = [8.0, 0.0, 2.0]
+
+[run]
+cpi_pulses = 16

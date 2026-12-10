@@ -1,0 +1,43 @@
+[source]
+kind = "simulation"
+block_pulses = 11
+
+[radar]
+mode = "fmcw"
+fc_hz = 1e10
+bandwidth_hz = 8e6
+chirp_duration_s = 20e-6
+chirp_period_s = 25e-6
+n_chirps = 128
+fs_adc_hz = 8e6
+
+[array]
+n_elements = 8
+spacing_m = 0.0149896229
+
+[[targets]]
+range_m = 300.0
+radial_velocity_mps = 8.0
+azimuth_deg = -25.0
+
+[[targets]]
+range_m = 750.0
+radial_velocity_mps = -12.0
+azimuth_deg = 30.0
+
+[noise]
+model = "snr"
+snr_db = 5.0
+reference = "fixed"
+reference_power = 1.0
+power_unit = "normalized"
+
+[simulation]
+noise_seed = 2026
+retain_components = false
+
+[processor]
+max_detections = 32
+
+[run]
+cpi_pulses = 32

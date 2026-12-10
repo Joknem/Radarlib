@@ -10,16 +10,20 @@ import numpy as np
 
 @dataclass(frozen=True, slots=True)
 class PointTarget:
-    """一维径向运动的点散射目标。
+    """固定方位角、零俯仰的径向匀速点散射目标。
 
-    第一版把雷达和目标压缩到同一条视线轴上：`range_m` 是初始距离，
+    `range_m` 是相对阵元 0 的初始距离，azimuth_deg 从 +x 朝 +y 为正。
+    固定方位角只改变阵列空间相位，不引入横向运动。`range_m` 是初始距离，
     `radial_velocity_mps > 0` 表示远离雷达。`complex_scattering` 是归一化
-    复散射系数，暂不包含 RCS 和距离衰减。
+    复散射系数。归一化模式保持旧语义；功率标定模式要求其模长为 1，
+    仅保留相位，幅度由 rcs_m2 和雷达方程决定。
     """
 
     range_m: float
     radial_velocity_mps: float = 0.0
     complex_scattering: complex = 1.0 + 0.0j
+    rcs_m2: float | None = None
+    azimuth_deg: float = 0.0
 
     def __post_init__(self) -> None:
         """检查初始距离和散射系数。"""
@@ -27,6 +31,12 @@ class PointTarget:
             raise ValueError("range_m 必须大于 0")
         if not np.isfinite(self.range_m) or not np.isfinite(self.radial_velocity_mps):
             raise ValueError("目标距离和速度必须是有限数")
+        if not np.isfinite(self.complex_scattering):
+            raise ValueError("complex_scattering 必须有限")
+        if not np.isfinite(self.azimuth_deg) or abs(self.azimuth_deg) > 90:
+            raise ValueError("azimuth_deg 必须是 [-90, 90] 内的有限数，单位度")
+        if self.rcs_m2 is not None and (not np.isfinite(self.rcs_m2) or self.rcs_m2 < 0):
+            raise ValueError("rcs_m2 必须是非负有限数或 None")
 
     @classmethod
     def from_range_velocity(
@@ -34,9 +44,12 @@ class PointTarget:
         range_m: float,
         radial_velocity_mps: float,
         complex_scattering: complex = 1.0 + 0.0j,
+        *,
+        rcs_m2: float | None = None,
+        azimuth_deg: float = 0.0,
     ) -> PointTarget:
         """用距离和径向速度创建点目标，作为教学阶段的便捷构造器。"""
-        return cls(range_m, radial_velocity_mps, complex_scattering)
+        return cls(range_m, radial_velocity_mps, complex_scattering, rcs_m2, azimuth_deg)
 
     def range_at(self, t_seconds: float | np.ndarray) -> float | np.ndarray:
         """返回绝对时刻的目标距离，使用匀速模型 `R(t)=R0+v*t`。"""

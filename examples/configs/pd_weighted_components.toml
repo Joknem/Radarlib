@@ -1,0 +1,98 @@
+# 空间相关背景下的相干双目标：测角和分量拟合各用匹配数据级别的观测参考。
+# 10 dB 是示范工程门限，不承诺固定错误概率；统计实验见 examples/33_weighted_components.py。
+config_version = 1
+
+[source]
+kind = "simulation"
+streaming = true
+block_pulses = 7
+
+[radar]
+mode = "pd"
+fc_hz = 1e10
+bandwidth_hz = 2e6
+pulse_width_s = 8e-6
+pri_s = 1e-4
+n_pulses = 32
+fs_adc_hz = 8e6
+n_fast_samples = 160
+
+[array]
+n_elements = 8
+spacing_m = 0.0149896229
+
+[[targets]]
+range_m = 750.0
+radial_velocity_mps = 10.0
+azimuth_deg = -20.0
+
+[[targets]]
+range_m = 750.0
+radial_velocity_mps = 10.0
+azimuth_deg = 30.0
+complex_scattering = { real = 0.0, imag = 1.0 }
+
+[noise]
+model = "snr"
+snr_db = -20.0
+reference = "fixed"
+reference_power = 1.0
+power_unit = "normalized"
+
+[simulation]
+noise_seed = 2026
+retain_components = false
+
+[processor]
+slow_window = "hann"
+max_detections = 1 # 限制父检测单元数，每个单元可能输出多个方向。
+group_detections = true
+
+[plugins.snapshots]
+kind = "snapshots"
+mode = "range_pulses"
+
+[plugins.covariance]
+kind = "covariance"
+smoothing_elements = 6
+forward_backward = true
+
+[plugins.angle]
+kind = "spatial_angle"
+algorithm = "music"
+n_sources = 2 # 用户模型假设；算法不会读取 targets 的长度。
+
+[plugins.association]
+kind = "spatial_components"
+min_component_ratio_db = 10.0
+max_dynamic_range_db = 30.0
+max_residual_fraction = 0.2
+max_condition = 30.0
+
+[run]
+cpi_pulses = 32
+
+# 当前 RDM 的观测背景，独立于测角的慢时间参考。
+[plugins.association.background]
+range_indices = [128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159]
+guard_bins = 4
+shrinkage = 0.05
+
+[plugins.noise_reference]
+kind = "range_noise_reference"
+range_indices = [128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159]
+guard_bins = 4
+shrinkage = 0.05
+
+[frontend.noise]
+kind = "correlated_noise"
+channel_correlation = [
+  [1.0, 0.92, 0.92, 0.92, 0.92, 0.92, 0.92, 0.92],
+  [0.92, 1.0, 0.92, 0.92, 0.92, 0.92, 0.92, 0.92],
+  [0.92, 0.92, 1.0, 0.92, 0.92, 0.92, 0.92, 0.92],
+  [0.92, 0.92, 0.92, 1.0, 0.92, 0.92, 0.92, 0.92],
+  [0.92, 0.92, 0.92, 0.92, 1.0, 0.92, 0.92, 0.92],
+  [0.92, 0.92, 0.92, 0.92, 0.92, 1.0, 0.92, 0.92],
+  [0.92, 0.92, 0.92, 0.92, 0.92, 0.92, 1.0, 0.92],
+  [0.92, 0.92, 0.92, 0.92, 0.92, 0.92, 0.92, 1.0],
+]

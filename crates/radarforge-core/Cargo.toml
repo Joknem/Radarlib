@@ -1,10 +1,15 @@
 [package]
 name = "radarforge-core"
-version = "0.1.0"
+version = "0.2.0-rc.6"
 edition = "2021"
+rust-version = "1.87"
 description = "RadarForge 的纯 Rust 数值核心"
 license = "MIT"
 
 [lib]
 name = "radarforge_core"
 path = "src/lib.rs"
+
+[dependencies]
+num-complex = "0.4.6"
+rayon = "1.12.0"

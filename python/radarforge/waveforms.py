@@ -8,8 +8,107 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
 
 import numpy as np
+
+
+@runtime_checkable
+class Waveform(Protocol):
+    """连续时间复包络评价协议，可由解析公式或采样插值实现。"""
+
+    def evaluate(self, t_seconds):
+        """输入秒制时间，返回同形复包络；发射区外应返回零。"""
+        ...
+
+
+@dataclass(frozen=True)
+class SampledWaveform:
+    """离散复包络的显式线性/零阶插值，发射区间 [0,N/fs)。
+
+    线性插值在末个采样值与关断时刻零值之间连接。它是离散波形模型，
+    不等价于理想带限重建；分数时延误差取决于波形带宽与过采样率。
+    """
+
+    samples: np.ndarray
+    fs_hz: float
+    interpolation: str = "linear"
+
+    def __post_init__(self):
+        """保存独立只读复数样本并验证时基。"""
+        data = np.array(self.samples, dtype=complex, copy=True)
+        if data.ndim != 1 or not data.size or not np.isfinite(data).all():
+            raise ValueError("离散波形必须是有限非空一维复数数组")
+        if not np.isfinite(self.fs_hz) or self.fs_hz <= 0:
+            raise ValueError("离散波形采样率必须正有限")
+        if self.interpolation not in {"linear", "zero_order"}:
+            raise ValueError("插值只支持 linear 或 zero_order")
+        data.setflags(write=False)
+        object.__setattr__(self, "samples", data)
+
+    @property
+    def duration_s(self):
+        """返回包含末个采样区间的发射时长。"""
+        return len(self.samples) / self.fs_hz
+
+    def evaluate(self, t_seconds):
+        """按显式插值模型评价任意分数时刻，区间外为零。"""
+        t = np.asarray(t_seconds, dtype=float)
+        if not np.isfinite(t).all():
+            raise ValueError("波形评价时间必须有限")
+        position = np.clip(t * self.fs_hz, 0, len(self.samples))
+        index = np.floor(position).astype(int)
+        padded = np.r_[self.samples, 0j]
+        output = padded[index]
+        if self.interpolation == "linear":
+            fraction = position - index
+            output = (
+                output * (1 - fraction)
+                + padded[np.minimum(index + 1, len(self.samples))] * fraction
+            )
+        output = np.where((t >= 0) & (t < self.duration_s), output, 0j)
+        return complex(output) if t.ndim == 0 else output
+
+    def sample(self):
+        """返回原始采样时刻及只读复数值。"""
+        return np.arange(len(self.samples)) / self.fs_hz, self.samples
+
+
+@dataclass(frozen=True)
+class SampledPulseTrain:
+    """重复发送离散波形，发射相位按相同样本受控复位。"""
+
+    pulse: SampledWaveform
+    pri_s: float
+    n_pulses: int
+
+    def __post_init__(self):
+        """要求非重叠的有限发射表。"""
+        if not np.isfinite(self.pri_s) or self.pri_s < self.pulse.duration_s:
+            raise ValueError("PRI 必须不小于波形时长")
+        if (
+            isinstance(self.n_pulses, bool)
+            or not isinstance(self.n_pulses, int)
+            or self.n_pulses < 1
+        ):
+            raise ValueError("n_pulses 必须为正整数")
+
+    def evaluate(self, t_seconds):
+        """沿绝对时间计算发射波形，不按传输块重新计时。"""
+        t = np.asarray(t_seconds, dtype=float)
+        quotient = t / self.pri_s
+        near = np.rint(quotient)
+        quotient = np.where(
+            abs(quotient - near) < 8 * np.finfo(float).eps * np.maximum(1, abs(quotient)),
+            near,
+            quotient,
+        )
+        index = np.floor(quotient)
+        local = np.maximum(t - index * self.pri_s, 0)
+        output = np.where(
+            (t >= 0) & (t < self.n_pulses * self.pri_s), self.pulse.evaluate(local), 0j
+        )
+        return complex(output) if t.ndim == 0 else output
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +201,7 @@ class LFMWaveform:
         """
         sample_count = int(np.ceil(self.config.duration_s * self.config.fs_hz))
         times = np.arange(sample_count, dtype=np.float64) / self.config.fs_hz
+        times = times[times < self.config.duration_s]
         return times, self.evaluate(times)
 
 
@@ -213,8 +313,16 @@ class FMCWWaveform:
         times = np.asarray(t_seconds, dtype=np.float64)
         total_duration = self.config.n_chirps * self.config.chirp_period_s
         active_train = (times >= 0.0) & (times < total_duration)
-        chirp_index = np.floor(np.maximum(times, 0.0) / self.config.chirp_period_s)
+        # 绝对时间减去周期整数倍会有舍入误差；仅在机器精度内吸附周期起点。
+        quotient = times / self.config.chirp_period_s
+        nearest = np.rint(quotient)
+        tolerance = 8 * np.finfo(float).eps * np.maximum(1, np.abs(quotient))
+        quotient = np.where(np.abs(quotient - nearest) <= tolerance, nearest, quotient)
+        chirp_index = np.floor(quotient)
         local_time = times - chirp_index * self.config.chirp_period_s
+        local_time = np.where(
+            np.abs(local_time) <= tolerance * self.config.chirp_period_s, 0.0, local_time
+        )
         active_chirp = active_train & (local_time < self.config.chirp_duration_s)
         phase = (
             2.0 * np.pi * self.config.start_frequency_hz * local_time
@@ -229,4 +337,5 @@ class FMCWWaveform:
         """返回单个 Chirp 有效区间的快时间采样。"""
         n_samples = int(np.ceil(self.config.chirp_duration_s * self.config.fs_hz))
         times = np.arange(n_samples, dtype=np.float64) / self.config.fs_hz
+        times = times[times < self.config.chirp_duration_s]
         return times, self.evaluate(times)

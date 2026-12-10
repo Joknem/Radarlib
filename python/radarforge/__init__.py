@@ -4,7 +4,131 @@
 距离-多普勒处理和基础 CFAR。
 """
 
+from .adaptive_detection import AdaptiveEnergyDetector, adaptive_energy_cfar
+from .advanced import (
+    MTI,
+    CFARDetector,
+    ChannelCalibration,
+    CovarianceAngleEstimator,
+    MeanRemoval,
+    RangeMigrationCorrection,
+    angle_from_covariance,
+    cfar_power_2d,
+    detection_peaks,
+    esprit,
+    estimate_covariance,
+    music_spectrum,
+    mvdr_spectrum,
+    root_music,
+)
+from .arrays import UniformLinearArray
+from .association import AngleAssociation, AngleDopplerAssociator, associate_doppler_cell
+from .calibration import (
+    apply_birth_ratio_calibration,
+    apply_component_calibration,
+    binomial_upper_summary,
+    calibrate_birth_ratio_threshold,
+    calibrate_component_threshold,
+    calibrate_stratified_threshold,
+    calibrate_tolerance_threshold,
+    finalize_birth_ratio_calibration,
+    validate_birth_ratio_threshold,
+)
+from .candidates import CandidateSelection, CandidateSelector
+from .cfar_statistics import (
+    BACKGROUND_MODELS,
+    METHODS,
+    CFARMatrixConfig,
+    generate_background,
+    render_cfar_matrix,
+    run_cfar_matrix,
+)
+from .component_background import ComponentBackground
+from .correlated_noise import CorrelatedNoiseStage
+from .covariance_structure import centrosymmetric_permutation, forward_backward_covariance
+from .cuda_backend import CudaComputeBackend, CudaUnavailable, compare_backend_arrays
+from .data import ChannelDescriptor, RangeProfileBlock
+from .directions import (
+    DirectionalArray,
+    DirectionAngleEstimator,
+    DirectionCellResolver,
+    angle_map_from_covariance,
+    direction_vectors,
+)
+from .doa import bartlett_spectrum, beamform_bartlett, beamform_bartlett_components
+from .evaluation import (
+    binomial_summary,
+    calibrate_threshold,
+    independent_mean_summary,
+    indexed_seed,
+    match_points,
+    paired_trials,
+    spectrum_peaks,
+)
+from .frontend import (
+    ContinuousReceiverStage,
+    FrontendPipeline,
+    MatchedFilterStage,
+    MixingStage,
+    NoiseObservation,
+    NoiseStage,
+    PropagationStage,
+    RangeFFTStage,
+    ReceiverStage,
+    WaveformStage,
+)
+from .frontend_data import FrontendCapture, SampledIQBlock, TransmissionPlan
+from .frontend_io import FrontendRecordedSource, load_frontend_record, save_frontend_record
+from .frontend_stream import FrontendRecordingWriter, iter_frontend_records
+from .geometric_radar import GeometricRadar
+from .geometry import (
+    ArrayGeometry,
+    GeometricScene,
+    LinearTrajectory,
+    PointScatterer,
+    RigidMotion,
+    RigidScatterer,
+)
+from .history_motion import AdaptiveHistoryPolicy, MotionAlignedHistorySelector
+from .io import (
+    EndOfStream,
+    MemorySource,
+    NumpyRangeProfileSource,
+    RecordedSource,
+    RecordingWriter,
+    SimulationSource,
+    Source,
+    StreamingSimulationSource,
+    save_numpy_range_profile,
+    save_recording,
+)
+from .joint_covariance import JointNoiseCovariance
+from .mimo import NonuniformTDMSnapshotSelector, TDMDemultiplexer
 from .models import PointTarget, Scene
+from .motion_prior import (
+    DetectionObservation,
+    MotionPriorBank,
+    MotionPriorEstimate,
+    MotionPriorSelection,
+    MotionPriorUnavailable,
+    OnlineMotionPriorConfig,
+    estimate_motion_prior,
+    estimate_track_prior,
+    estimate_track_priors,
+    fit_linear_motion_prior,
+)
+from .noise import SNRNoise, ThermalNoise, measure_snr_db, snr_db
+from .noise_covariance import FastTimeCovariance
+from .pipeline import (
+    Detection,
+    FunctionStage,
+    ProcessingResult,
+    ProcessorConfig,
+    RadarProcessor,
+    Stage,
+)
+from .power import RadarEquation, rcs_dbsm_to_m2, rcs_m2_to_dbsm
+from .processing import NonuniformDoppler
 from .propagation import (
     simulate_fmcw_receive,
     simulate_pd_receive,
@@ -13,7 +137,50 @@ from .propagation import (
     two_way_delay_seconds,
 )
 from .radar import FMCWRadar, PulsedLFMRadar, Radar
-from .results import CFARResult, FMCWReceiveWindow, PDReceiveWindow, RDMResult, SimulationResult
+from .receiver import ReceiverChain, colored_noise, spatial_correlated_noise
+from .recovery import recover_checkpoint
+from .result_index import ResultPaths
+from .results import (
+    AngleMapResult,
+    BartlettResult,
+    CFARResult,
+    FMCWReceiveWindow,
+    PDReceiveWindow,
+    RDMResult,
+    SignalComponents,
+    SimulationResult,
+    SNRReport,
+)
+from .runtime import RadarRun, RunResult
+from .sea_state import JonswapSea, VesselRAO, WaveDrivenMotion
+from .source_count import SourceCountEstimate, SourceCountEstimator, estimate_source_count
+from .spatial import (
+    CovarianceResult,
+    SampleCovariance,
+    SnapshotSelector,
+    SpatialAngleEstimator,
+    SpatialSnapshots,
+)
+from .spatial_components import SpatialCellResolver, resolve_spatial_components
+from .spatial_history import (
+    HistorySnapshotSelector,
+    SpatialHistoryFrame,
+    SpatialHistoryWindow,
+    SpatialSnapshotsUnavailable,
+)
+from .spatial_noise import (
+    NoiseReferenceUnavailable,
+    RangeNoiseReference,
+    TrainingScreen,
+    with_noise_covariance,
+)
+from .tracking import (
+    IdentityResolutionResult,
+    MultiHypothesisPlanarTracker,
+    PlanarTracker,
+    TrackEstimate,
+    resolve_track_sequence,
+)
 from .waveforms import (
     FMCWConfig,
     FMCWWaveform,
@@ -21,9 +188,177 @@ from .waveforms import (
     LFMPulseTrain,
     LFMPulseTrainConfig,
     LFMWaveform,
+    SampledPulseTrain,
+    SampledWaveform,
+    Waveform,
 )
 
 __all__ = [
+    "JonswapSea",
+    "VesselRAO",
+    "WaveDrivenMotion",
+    "centrosymmetric_permutation",
+    "forward_backward_covariance",
+    "ComponentBackground",
+    "DirectionalArray",
+    "DirectionAngleEstimator",
+    "DirectionCellResolver",
+    "AngleMapResult",
+    "angle_map_from_covariance",
+    "direction_vectors",
+    "SpatialCellResolver",
+    "resolve_spatial_components",
+    "recover_checkpoint",
+    "AngleAssociation",
+    "SourceCountEstimate",
+    "SourceCountEstimator",
+    "RangeNoiseReference",
+    "TrainingScreen",
+    "HistorySnapshotSelector",
+    "MotionAlignedHistorySelector",
+    "AdaptiveHistoryPolicy",
+    "DetectionObservation",
+    "MotionPriorEstimate",
+    "MotionPriorBank",
+    "MotionPriorSelection",
+    "MotionPriorUnavailable",
+    "OnlineMotionPriorConfig",
+    "IdentityResolutionResult",
+    "MultiHypothesisPlanarTracker",
+    "resolve_track_sequence",
+    "fit_linear_motion_prior",
+    "estimate_motion_prior",
+    "estimate_track_prior",
+    "estimate_track_priors",
+    "SpatialHistoryFrame",
+    "SpatialHistoryWindow",
+    "SpatialSnapshotsUnavailable",
+    "NoiseReferenceUnavailable",
+    "with_noise_covariance",
+    "estimate_source_count",
+    "AngleDopplerAssociator",
+    "associate_doppler_cell",
+    "CorrelatedNoiseStage",
+    "JointNoiseCovariance",
+    "ContinuousReceiverStage",
+    "binomial_summary",
+    "calibrate_threshold",
+    "calibrate_birth_ratio_threshold",
+    "calibrate_tolerance_threshold",
+    "calibrate_stratified_threshold",
+    "calibrate_component_threshold",
+    "finalize_birth_ratio_calibration",
+    "validate_birth_ratio_threshold",
+    "apply_birth_ratio_calibration",
+    "apply_component_calibration",
+    "binomial_upper_summary",
+    "independent_mean_summary",
+    "indexed_seed",
+    "match_points",
+    "paired_trials",
+    "spectrum_peaks",
+    "FastTimeCovariance",
+    "FrontendCapture",
+    "FrontendRecordedSource",
+    "FrontendRecordingWriter",
+    "iter_frontend_records",
+    "load_frontend_record",
+    "save_frontend_record",
+    "FrontendPipeline",
+    "SampledIQBlock",
+    "TransmissionPlan",
+    "WaveformStage",
+    "PropagationStage",
+    "NoiseStage",
+    "NoiseObservation",
+    "MixingStage",
+    "ReceiverStage",
+    "MatchedFilterStage",
+    "RangeFFTStage",
+    "CovarianceResult",
+    "SpatialSnapshots",
+    "SnapshotSelector",
+    "SampleCovariance",
+    "SpatialAngleEstimator",
+    "angle_from_covariance",
+    "Waveform",
+    "SampledWaveform",
+    "SampledPulseTrain",
+    "Stage",
+    "TDMDemultiplexer",
+    "NonuniformTDMSnapshotSelector",
+    "CovarianceAngleEstimator",
+    "StreamingSimulationSource",
+    "GeometricRadar",
+    "ArrayGeometry",
+    "GeometricScene",
+    "LinearTrajectory",
+    "PointScatterer",
+    "RigidMotion",
+    "RigidScatterer",
+    "ReceiverChain",
+    "colored_noise",
+    "spatial_correlated_noise",
+    "PlanarTracker",
+    "TrackEstimate",
+    "CFARDetector",
+    "CFARMatrixConfig",
+    "BACKGROUND_MODELS",
+    "METHODS",
+    "generate_background",
+    "run_cfar_matrix",
+    "render_cfar_matrix",
+    "CandidateSelection",
+    "CandidateSelector",
+    "AdaptiveEnergyDetector",
+    "adaptive_energy_cfar",
+    "ChannelCalibration",
+    "MeanRemoval",
+    "MTI",
+    "RangeMigrationCorrection",
+    "cfar_power_2d",
+    "detection_peaks",
+    "estimate_covariance",
+    "esprit",
+    "music_spectrum",
+    "mvdr_spectrum",
+    "root_music",
+    "EndOfStream",
+    "MemorySource",
+    "NumpyRangeProfileSource",
+    "RecordedSource",
+    "RecordingWriter",
+    "SimulationSource",
+    "Source",
+    "save_numpy_range_profile",
+    "save_recording",
+    "RadarRun",
+    "RunResult",
+    "ResultPaths",
+    "ChannelDescriptor",
+    "RangeProfileBlock",
+    "CudaComputeBackend",
+    "CudaUnavailable",
+    "compare_backend_arrays",
+    "Detection",
+    "FunctionStage",
+    "ProcessingResult",
+    "ProcessorConfig",
+    "RadarProcessor",
+    "UniformLinearArray",
+    "BartlettResult",
+    "bartlett_spectrum",
+    "beamform_bartlett",
+    "beamform_bartlett_components",
+    "RadarEquation",
+    "SNRNoise",
+    "SNRReport",
+    "SignalComponents",
+    "ThermalNoise",
+    "measure_snr_db",
+    "snr_db",
+    "rcs_dbsm_to_m2",
+    "rcs_m2_to_dbsm",
     "LFMConfig",
     "FMCWConfig",
     "FMCWWaveform",
@@ -37,6 +372,7 @@ __all__ = [
     "FMCWReceiveWindow",
     "PDReceiveWindow",
     "RDMResult",
+    "NonuniformDoppler",
     "SimulationResult",
     "PointTarget",
     "Scene",

@@ -1,0 +1,45 @@
+# S-175 在 2 m 有效波高下以 3.5 m/s 航行。局部点仅用于演示刚体几何。
+[source]
+kind = "simulation"
+block_pulses = 8
+
+[radar]
+mode = "pd"
+fc_hz = 9.4e9
+bandwidth_hz = 5e6
+pulse_width_s = 4e-6
+pri_s = 1e-3
+n_pulses = 32
+fs_adc_hz = 12e6
+fast_time_start_s = 28e-6
+n_fast_samples = 160
+
+[geometry.sea]
+significant_height_m = 2.0
+peak_period_s = 8.0
+propagation_deg = 135.0
+seed = 37
+
+[geometry.wave_bodies.ship]
+initial_position_m = [4800, 0, 0]
+heading_deg = 0
+
+[geometry.wave_bodies.ship.rao]
+preset = "s175_shipx"
+relative_wave_deg = 135.0
+speed_mps = 3.5
+
+[[targets]]
+wave_body = "ship"
+local_m = [-70, 0, 5]
+
+[[targets]]
+wave_body = "ship"
+local_m = [0, 4, 12]
+
+[[targets]]
+wave_body = "ship"
+local_m = [70, 0, 5]
+
+[run]
+cpi_pulses = 16

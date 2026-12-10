@@ -1,0 +1,14 @@
+include .python-version uv.lock Cargo.toml Cargo.lock
+include README.md CHANGELOG.md RadarForge_ROADMAP.md
+include LICENSE THIRD_PARTY_NOTICES.md
+recursive-include docs *.md
+recursive-include examples *.py *.toml
+recursive-include tests *.py
+recursive-include crates *.toml *.rs LICENSE
+recursive-include .github/workflows *.yml
+recursive-include python/radarforge/web *.html *.js *.css
+recursive-include python/radarforge/vessel_data *.npz *.txt
+prune artifacts
+prune target
+prune build
+global-exclude __pycache__ *.py[cod] .DS_Store

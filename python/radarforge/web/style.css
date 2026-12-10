@@ -1,0 +1,19 @@
+
+:root{font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif;color:#dce7ed;background:#0d151d;font-size:14px}*{box-sizing:border-box}body{margin:0}header{height:76px;border-bottom:1px solid #28343d;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:#101c26}h1{font-size:23px;letter-spacing:-.5px;margin:0}h1 span{color:#60dcc0}.subtitle{color:#96abb9;font-size:12px;margin-top:5px}.badge{border:1px solid #375746;border-radius:18px;padding:8px 14px;color:#8ce6be}main{display:grid;grid-template-columns:320px 1fr;min-height:calc(100vh - 76px)}aside{padding:22px;border-right:1px solid #28343d;background:#101922}h2{font-size:15px;margin:0 0 14px}label{display:block;color:#9eb0be;margin:14px 0 7px}select,input,textarea{background:#0b141c;border:1px solid #354652;border-radius:6px;color:#e3edf1;padding:9px;width:100%;font:inherit}textarea{height:335px;font:11px/1.6 ui-monospace,monospace;resize:vertical}button{border:1px solid #3c5260;background:#1c2b37;color:#dce7ed;border-radius:6px;padding:9px 12px;cursor:pointer}button:hover{background:#294152}button.primary{background:#5cd6b5;color:#102b26;border:0;font-weight:700}button:disabled{opacity:.4;cursor:default}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.muted{font-size:12px;color:#8ba4b6;line-height:1.7}.notice{padding:12px 0;color:#9db0c0;white-space:pre-wrap;font-size:12px;overflow-wrap:anywhere}.error{color:#ff9e9e}section{padding:22px;min-width:0}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:16px}.metrics{display:flex;gap:30px}.metric b{font-size:22px;color:#e7f5f3;display:block}.metric span{font-size:11px;color:#8aa2b1}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}.card{border:1px solid #2a3b48;border-radius:9px;background:#121f2a;overflow:hidden}.card h3{font-size:13px;padding:15px 17px;margin:0;color:#bcd0dc;border-bottom:1px solid #263945}.plot{height:305px}.smallplot{height:245px}.tablecard{margin-top:16px}.tablecard>div{max-height:340px;overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:right;padding:11px 14px;border-bottom:1px solid #243440}th{color:#8da6b7;font-weight:500}tbody tr{cursor:pointer}tbody tr:hover{background:#203542}.empty{padding:80px 25px;text-align:center;color:#7d96a7}.frame{width:80px}.statusline{display:flex;gap:10px;align-items:center}.dot{width:7px;height:7px;border-radius:50%;background:#62dab9}.legend{padding:10px 16px;color:#91a9b9;font-size:11px}.heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}a{color:#67d4bc}@media(max-width:900px){main{grid-template-columns:265px 1fr}.grid{grid-template-columns:1fr}.metrics{gap:15px}}@media(max-width:720px){main{display:block}aside{border-right:0}.toolbar{flex-wrap:wrap}}
+
+/* 历史与算法比较只消费保存结果，不在浏览器复制雷达处理实现。 */
+hr{border:0;border-top:1px solid #28343d;margin:24px 0}
+aside .row,aside>button{margin-top:9px}
+.comparebar{padding:10px 14px;margin-bottom:16px}
+.comparebar label{flex:0 0 auto;margin:0}
+.comparebar select{min-width:180px}
+.comparebar input{flex:0 0 70px}
+.comparebar button{flex:0 0 auto}
+details{margin:12px 0 20px;color:#9eb6c5}
+summary{cursor:pointer;padding:8px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font:12px/1.6 monospace}
+select{max-width:100%;text-overflow:ellipsis}
+
+/* 二维算法对比需要两个完整坐标面，独占一行以保留坐标与标题。 */
+.grid.two-dimensional{grid-template-columns:1fr}
+.grid.two-dimensional #angleCompare{height:380px}

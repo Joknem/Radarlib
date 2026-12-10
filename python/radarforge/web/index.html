@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RadarForge · 软件雷达</title>
+<script src="/assets/plotly.min.js"></script>
+<link rel="stylesheet" href="/static/style.css"></head><body><header><div><h1><span>◉</span> RadarForge</h1><div class="subtitle">软件雷达 · 统一处理与回放</div></div><div class="badge">本地工作台</div></header>
+<main><aside>
+<h2>实验记录</h2>
+<label for="history">历史运行</label><select id="history"><option value="">选择已保存的运行</option></select>
+<div class="row"><button id="openHistory">打开结果</button><button id="refreshHistory">刷新列表</button></div>
+<label for="runPath">已有实验目录</label><input id="runPath" placeholder="运行目录，包含 run.json"><button id="importRun">打开实验目录</button>
+<hr><h2>运行配置</h2>
+<label for="configPath">配置文件 · JSON / TOML</label><input id="configPath" placeholder="例如 examples/configs/fmcw.toml"><button id="loadConfig">加载配置</button><label for="sourceKind">数据来源</label><select id="sourceKind"><option value="simulation">完整仿真</option><option value="recorded">标准距离像回放</option><option value="frontend_recorded">前端观测续算</option></select><label for="capturePath">保存记录目录</label><input id="capturePath" placeholder="仿真后自动填入；或输入记录路径"><label for="config">配置 · JSON</label><textarea id="config" spellcheck="false" aria-label="运行配置"></textarea><div class="row" style="margin-top:12px"><button id="validate">检查配置</button><button id="start" class="primary">开始运行</button></div><div class="row" style="margin-top:9px"><button id="export">导出配置</button><button id="replay">使用本次记录回放</button></div><details style="margin-top:12px"><summary>从采集检查点恢复</summary><label for="checkpointPath">检查点文件</label><input id="checkpointPath" placeholder="留空时使用配置中的 checkpoint_path"><label for="recoveryPath">恢复分支目录</label><input id="recoveryPath" placeholder="留空自动新建；重试时填写原恢复目录"><button id="recover">生成恢复分支</button><p class="muted">先加载原配置快照。复制已确认前缀，原始记录和崩溃后缀保留。</p></details><details style="margin-top:12px"><summary>按 CPI 范围重新处理</summary>
+<label for="seekStart">起始 CPI · 包含，编号从 0 开始</label><input id="seekStart" type="number" min="0" step="1" value="0">
+<label for="seekStop">结束 CPI · 不包含，留空至末尾</label><input id="seekStop" type="number" min="1" step="1" placeholder="例如 10 表示输出到 CPI 9">
+<label for="seekCache">状态缓存目录 · 留空则从头重演</label><input id="seekCache" value="artifacts/replay-cache">
+<label for="seekInterval">每隔多少 CPI 保存状态</label><input id="seekInterval" type="number" min="1" step="1" value="16">
+<button id="seekRun">按范围重新处理</button><p class="muted">使用完整标准距离像记录，创建独立运行。恢复最近状态并重演剩余前序，保留 MTI、历史测角和跟踪的连续性；仅保存请求区间。更换算法会使用独立缓存。</p></details><div id="message" class="notice">加载默认场景…</div><p class="muted">数据在复数距离像处汇合。仿真与回放共用 Doppler、检测和测角算法。设备格式与现场标定待真实数据验证。</p></aside>
+<section><div class="heading"><div><h2>观测与检测</h2><div class="statusline muted"><i class="dot"></i><span id="status">就绪</span></div></div><div class="metrics"><div class="metric"><b id="count">0</b><span>CPI 处理位置</span></div><div class="metric"><b id="points">—</b><span>当前输出点迹</span></div><div class="metric"><b id="time">—</b><span>采集时间 / s</span></div></div></div>
+<div class="toolbar"><div class="row"><button id="pause">暂停</button><button id="resume">继续</button><button id="step">单步处理</button><button id="stop">停止</button></div><div class="row"><button id="prev">上一 CPI</button><input id="frame" class="frame" type="number" value="0" min="0" aria-label="CPI 索引"><button id="next">下一 CPI</button></div></div>
+<div class="comparebar card">
+<div class="legend" id="currentRun">尚未选择运行</div>
+<div class="row"><label for="compareRun">对比运行</label><select id="compareRun"><option value="">选择同一观测的另一运行</option></select><label for="compareFrame">对照 CPI</label><input id="compareFrame" type="number" min="0" value="0" class="frame"><button id="compare">比较选中单元</button></div>
+</div>
+<div id="comparison" hidden>
+<div id="compareSummary" class="notice"></div>
+<div class="grid"><div class="card"><h3>同输入角度谱 · 各谱相对自身峰值</h3><div id="angleCompare" class="plot"></div></div><div class="card"><h3>距离剖面对比 · 保留各级功率</h3><div id="profileCompare" class="plot"></div></div></div>
+<details><summary>配置差异与对比报告</summary><pre id="configDiff"></pre><button id="exportComparison">导出对比报告</button></details>
+</div>
+<div class="grid"><div class="card"><h3 id="rdmTitle">距离—速度 / Doppler 图 · 点击单元检查空间相位</h3><div id="rdm" class="plot"><div class="empty">选择数据源并开始运行</div></div></div><div class="card"><h3>距离剖面 · 检测通道距离像功率</h3><div id="profile" class="plot"></div></div><div class="card"><h3>选中单元 · 通道相位与复数 IQ</h3><div id="phase" class="smallplot"></div><div id="sample" class="legend">复数 RDM 保留通道间相位</div></div><div class="card"><h3 id="angleTitle">选中单元 · 角度谱</h3><div id="angle" class="smallplot"></div><div class="legend">Bartlett/MVDR 显示功率，MUSIC 显示归一化伪谱；Root-MUSIC/ESPRIT 只标角度位置。二维谱横轴为方位、纵轴为俯仰，候选始终成对。</div><div id="spatialSummary" class="legend"></div><details><summary>快拍选区与协方差</summary><pre id="spatialMetadata"></pre></details></div></div>
+<div class="card tablecard"><h3>检测点迹 · 点击查看快拍</h3><div style="overflow:auto"><table><thead><tr><th>距离 / m</th><th>速度 / m/s</th><th>Doppler / Hz</th><th>方位 / °</th><th>单元功率</th><th>单元阈值</th><th>单元背景比 / dB</th><th>拟合分量功率</th><th>分量残差比 / dB</th><th>俯仰 / °</th></tr></thead><tbody id="detections"></tbody></table></div><div id="quality" class="legend">不同处理级功率包含各自的处理增益。</div></div>
+<div class="card tablecard"><h3>当前平面航迹 · 可选跟踪器</h3><table><thead><tr><th>ID</th><th>状态</th><th>x / m</th><th>y / m</th><th>vx / (m/s)</th><th>vy / (m/s)</th><th>漏检计数</th></tr></thead><tbody id="tracks"></tbody></table></div></section></main><script src="/static/app.js"></script></body></html>
